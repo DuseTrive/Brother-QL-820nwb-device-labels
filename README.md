@@ -1,269 +1,121 @@
-# Brother QL-820NWB Device Label Printing – PowerShell (Non-GUI)
+<p align="center">
+  <img src="docs/assets/header.gif" alt="Brother QL-820NWB Device Labels" width="900">
+</p>
 
-**Label Printer**  
-Modular PowerShell label printing system for IT device status labels using the **Brother QL-820NWB** 🖨️
+<p align="center">
+  <img src="https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white" alt="PowerShell 5.1">
+  <img src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/printer-Brother%20QL--820NWB-e3342f" alt="Brother QL-820NWB">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT licence">
+</p>
 
-This repository provides a **script-driven (non-GUI)** PowerShell solution for printing standardized IT device labels on **29mm × 90mm** Brother DK labels.  
-It is designed for **automation, scripting, and fast execution** without a graphical interface.
+# Brother QL-820NWB Device Labels (console)
 
-![GIF](https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmdwbmRkeDk0bGJycnJkaWI1NG51cmUzZncxenVxZ3hkMGhveTdhMiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/48nzMZpaVQoBW/giphy.gif)
----
+A small, modular PowerShell script that prints IT device status labels on a
+**Brother QL-820NWB** using **29 mm x 90 mm** labels (DK-11201). It runs in the
+console: you pick a template, answer its prompts and choose how many copies to
+print. Templates are plain `.psm1` files in `modules/`, so adding a new label
+means adding one file.
 
-## Features
+<p align="center">
+  <img src="docs/assets/usage.gif" alt="Running PrintBrotherLabel.ps1" width="760">
+</p>
 
-- Script-based label printing (no GUI)
-- Modular architecture for easy extension
-- Built-in label templates:
-  - Quarantined Device
-  - Device Ready for Setup
-- Runtime parameters only (no hard-coded data)
-- Precision calibration for the QL-820NWB printer
-- Reusable PowerShell modules
-- Stateless execution (no data stored or transmitted)
+## Templates
 
----
+| Module | Label | Prompts |
+|--------|-------|---------|
+| `QuarantinedDevice.psm1` | Quarantined Device | Last user, ticket number, organisation. The quarantine end date is filled in as today + 5 days. |
+| `ReadyForSetup.psm1` | Ready for User Setup | Status text (default "Wiped and ready to use"). The date prepared is filled in as today. |
+| `NameAndTicket.psm1` | Name and Ticket | Name, ticket number |
+| `BorderTest.psm1` | Border Scale Test | None. Prints nested borders to check printer alignment. |
 
 ## Requirements
 
-### Printer & Drivers
+- Windows 10 or 11 with Windows PowerShell 5.1 (uses `System.Drawing` and `Get-Printer`)
+- Brother QL-820NWB with the Brother driver installed, loaded with 29 mm x 90 mm continuous labels
 
-- **Printer**: Brother QL-820NWB
-- **Label Paper**: 29mm × 90mm continuous label tape (DK-11201)
-- **Printer Drivers**:  
-  Download and install the **Full Driver & Software Package** from Brother Support:  
-  https://support.brother.com/g/b/downloadtop.aspx?c=au&lang=en&prod=lpql820nwbeas
-
-After installation, confirm the printer appears in Windows as:
-
-```
-Printer - Brother QL-820NWB (P-touch Label)
-```
-
----
-
-### System Requirements
-
-- **Operating System**: Windows 10 / Windows 11
-- **PowerShell**: Version 5.1 or higher
-- **.NET Framework**: 4.5 or higher
-
-(All pre-installed on Windows 10/11)
-
----
-
-## Installation
-
-Clone or download the repository:
+## Setup
 
 ```powershell
-git clone <repository-url>
-cd brother-ql-820nwb-device-labels
-```
+git clone https://github.com/DuseTrive/Brother-QL-820nwb-device-labels.git
+cd Brother-QL-820nwb-device-labels
 
-Verify the directory structure:
-
-```
-brother-ql-820nwb-device-labels/
-├── PrintBrotherLabel.ps1
-└── modules/
-    ├── QuarantinedDevice.psm1
-    └── ReadyForSetup.psm1
-```
-
-Set execution policy if required:
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
----
-
-## Printer Name Configuration
-
-Find your printer name:
-
-```powershell
+# Find the exact Windows name of your printer
 Get-Printer | Select-Object Name
 ```
 
-If needed, update the printer name inside `PrintBrotherLabel.ps1` to exactly match the Windows printer name.
+The default printer name is `Printer - Brother QL-820NWB (P-touch Label)`.
+If yours differs, pass `-PrinterName`.
 
----
+If scripts are blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## Usage
 
-### Print a Quarantined Device Label
-
 ```powershell
-.\PrintBrotherLabel.ps1 `
-  -Template "QuarantinedDevice" `
-  -LastUser "John Smith" `
-  -TicketNumber "INC123456"
+# Interactive: choose a template, fill in the prompts, choose 1-5 copies
+.\PrintBrotherLabel.ps1
+
+# Use a printer with a different Windows name
+.\PrintBrotherLabel.ps1 -PrinterName "Brother QL-820NWB"
 ```
 
-This template automatically calculates and prints a **5-day quarantine hold**.
+`-PrinterName` is the only parameter. Everything else is asked at run time.
+At most 5 copies can be printed at once. The script exits with code 1 if the
+modules folder, the templates or the printer are missing, or if printing fails.
 
----
+## Adding a template
 
-### Print a Device Ready for Setup Label
-
-```powershell
-.\PrintBrotherLabel.ps1 `
-  -Template "ReadyForSetup"
-```
-
----
-
-## Automation Example
-
-Example usage inside another PowerShell script:
+Create `modules/<Name>.psm1` with two functions, `Get-<Name>Info` and
+`Draw-<Name>`. Every `.psm1` in `modules/` is loaded automatically.
 
 ```powershell
-& "C:\Path\To\PrintBrotherLabel.ps1" `
-  -Template "QuarantinedDevice" `
-  -LastUser $username `
-  -TicketNumber $ticket
-```
-
-Suitable for:
-- Device wipe workflows
-- Asset handling processes
-- Technician quick actions
-
----
-
-## Creating Custom Label Templates
-
-Create a new `.psm1` file inside the `modules` folder.
-
-### Example: `MyCustomLabel.psm1`
-
-```powershell
-function Get-MyCustomLabelInfo {
+function Get-MyLabelInfo {
     return @{
-        DisplayName = "My Custom Label"
-        Description = "Description of this label"
-        Parameters = @(
-            @{
-                Name = "Message"
-                DisplayName = "Message"
-                DefaultValue = ""
-                UseDefault = $false
-            }
+        DisplayName = "My Label"
+        Description = "What this label is for"
+        Parameters  = @(
+            @{ Name = "Message"; DisplayName = "Message"; DefaultValue = ""; UseDefault = $false }
         )
     }
 }
 
-function Draw-MyCustomLabel {
-    param(
-        [System.Drawing.Graphics]$Graphics,
-        [float]$Width,
-        [float]$Height,
-        [hashtable]$Parameters
-    )
-
-    $text = $Parameters["Message"]
-
-    # Calibration values (DO NOT CHANGE)
-    $rightEdgeLoss = 25
-    $bottomEdgeLoss = 12
-    $offsetX = 3
-    $offsetY = 6
-    $margin = 1
-
-    $rect = New-Object System.Drawing.Rectangle(
-        $offsetX + $margin,
-        $offsetY + $margin,
-        $Width - $rightEdgeLoss - ($margin * 2),
-        $Height - $bottomEdgeLoss - ($margin * 2)
-    )
-
+function Draw-MyLabel {
+    param([System.Drawing.Graphics]$Graphics, [float]$Width, [float]$Height, [hashtable]$Parameters)
+    # Measured edge loss on the QL-820NWB: keep drawing inside these limits
+    $rect = New-Object System.Drawing.RectangleF(4, 7, ($Width - 27), ($Height - 14))
     $font = New-Object System.Drawing.Font("Arial", 12, [System.Drawing.FontStyle]::Bold)
-    $brush = [System.Drawing.Brushes]::Black
-    $format = New-Object System.Drawing.StringFormat
-    $format.Alignment = "Center"
-    $format.LineAlignment = "Center"
-
-    $Graphics.DrawString($text, $font, $brush, $rect, $format)
-
+    $Graphics.DrawString($Parameters["Message"], $font, [System.Drawing.Brushes]::Black, $rect)
     $font.Dispose()
-    $format.Dispose()
 }
 
-Export-ModuleMember -Function Get-MyCustomLabelInfo, Draw-MyCustomLabel
+Export-ModuleMember -Function Get-MyLabelInfo, Draw-MyLabel
 ```
 
-### Module Naming Rules
+A parameter with `UseDefault = $true` is not asked; its `DefaultValue` is used.
 
-- File name: `MyCustomLabel.psm1`
-- Info function: `Get-MyCustomLabelInfo`
-- Draw function: `Draw-MyCustomLabel`
+**Calibration.** The printer loses about 25 units on the right edge and 12 at
+the bottom (at the 100 DPI drawing scale). The built-in templates offset their
+drawing to compensate. Use the Border Scale Test template to check a new printer.
 
-All `.psm1` files in the `modules` folder are automatically discovered.
+## Project layout
 
----
-
-## Label Alignment Calibration
-
-The following values are mandatory for correct printing on the QL-820NWB:
-
-```powershell
-$rightEdgeLoss = 25
-$bottomEdgeLoss = 12
-$offsetX = 3
-$offsetY = 6
+```
+PrintBrotherLabel.ps1   Loads templates, asks for values and copies, prints
+modules/                One .psm1 per label template
+docs/assets/            README images
 ```
 
-These values compensate for printer edge loss and were determined through physical testing.
+## Security notes
 
----
+- No credentials, network calls or logging. Label text is typed at run time
+  and sent only to the local Windows print queue.
+- Labels may show a person's name and ticket number; dispose of misprints securely.
 
-## Troubleshooting
+## Testing
 
-### Printer Not Found
+There are no automated tests. Print the Border Scale Test label to check alignment.
 
-```powershell
-Get-Printer | Select-Object Name
-```
+## Licence
 
-- Ensure the printer is powered on
-- Verify USB or network connectivity
-- Confirm the printer name matches exactly
-
----
-
-### Execution Policy Error
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
-
----
-
-### Labels Cutting Off Content
-
-- Verify label size is **29mm × 90mm**
-- Confirm calibration values are unchanged
-- Ensure the correct DK label roll is installed
-
----
-
-## Security & Data Handling
-
-- No credentials stored
-- No company-specific data embedded
-- No logging or persistence
-- All label content is supplied at runtime
-
-Safe for **public GitHub repositories**.
-
----
-
-## License
-
-MIT 
-
----
-
-**Version:** 1.0  
-**Last Updated:** December 2024
+MIT, see [LICENSE](LICENSE).
