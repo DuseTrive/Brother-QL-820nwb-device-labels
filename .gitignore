@@ -1,0 +1,8 @@
+# Windows / editor
+Thumbs.db
+.vscode/
+
+# Never commit printed-label exports or logs
+*.log
+*.csv
+*.xlsx

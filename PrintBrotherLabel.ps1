@@ -1,4 +1,4 @@
-# Brother Label Printer - Main Script
+﻿# Brother Label Printer - Main Script
 
 param(
     [Parameter(Mandatory=$false)]
@@ -13,7 +13,7 @@ $modulesPath = Join-Path $PSScriptRoot "modules"
 if (-not (Test-Path $modulesPath)) {
     Write-Host "ERROR: Modules folder not found!" -ForegroundColor Red
     Write-Host "Looking for: $modulesPath" -ForegroundColor Yellow
-    exit
+    exit 1
 }
 
 # Load all module files
@@ -21,7 +21,7 @@ $moduleFiles = Get-ChildItem -Path $modulesPath -Filter "*.psm1"
 if ($moduleFiles.Count -eq 0) {
     Write-Host "ERROR: No .psm1 files found in modules folder!" -ForegroundColor Red
     Write-Host "Path checked: $modulesPath" -ForegroundColor Yellow
-    exit
+    exit 1
 }
 
 Write-Host "Found $($moduleFiles.Count) module file(s)" -ForegroundColor Gray
@@ -63,7 +63,7 @@ foreach ($file in $moduleFiles) {
 if ($modules.Count -eq 0) {
     Write-Host ""
     Write-Host "ERROR: No valid template modules loaded!" -ForegroundColor Red
-    exit
+    exit 1
 }
 
 # Display header
@@ -133,14 +133,15 @@ Write-Host ""
 
 # Ask for number of copies
 do {
-    $copies = Read-Host "How many labels to print?"
-    if ($copies -match '^\d+$' -and [int]$copies -gt 0) { 
-        If ($copies -gt 5) {
+    $copiesInput = Read-Host "How many labels to print? (1-5)"
+    if ($copiesInput -match '^\d+$' -and [int]$copiesInput -gt 0) {
+        $copies = [int]$copiesInput
+        if ($copies -gt 5) {
+            # Compare as a number (the old string comparison let 10+ through) and ask again
             Write-Host "WARNING: Printing more than 5 labels at once not permitted!" -ForegroundColor Yellow
-            break
+            continue
         }
-        $copies = [int]$copies
-        break 
+        break
     }
     Write-Host "Enter a valid number!" -ForegroundColor Red
 } while ($true)
@@ -155,7 +156,7 @@ if (-not $printerExists) {
     Write-Host ""
     Write-Host "Available printers:" -ForegroundColor Yellow
     Get-Printer | Select-Object Name | Format-Table -AutoSize
-    exit
+    exit 1
 }
 
 # Convert mm to inches and round to hundredths
@@ -222,10 +223,13 @@ try {
 catch {
     Write-Host ""
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    $printFailed = $true
 }
 finally {
     $printDoc.Dispose()
 }
+
+if ($printFailed) { exit 1 }
 
 Write-Host ""
 Write-Host "Done!" -ForegroundColor Green
